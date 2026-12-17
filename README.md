@@ -13,7 +13,24 @@ A synthetic warehouse exercise. A cancelled order gets an older update after del
 
 **Snowflake** — Open a fresh session with an active warehouse and a sandbox database and schema. Run [demo.sql](demo.sql) once from top to bottom. It uses only temporary objects. Warehouse charges may apply. Check the first exceptions result for order 3 (invalid) and 4 (conflict), the final active rows for orders 1 and 5, and the last result for PASS.
 
-**Local** — Run **python check.py** with Python 3.12. SQLite executes the same views, batches and final assertion. A conditional upsert substitutes for Snowflake MERGE. This validates the logic only. Snowflake execution remains unverified.
+**Local** — Run **python check.py** with Python 3.12. SQLite executes the same views, batches and final assertion. A conditional upsert substitutes for Snowflake MERGE. This validates the logic only. The warehouse run below separately verified the native MERGE statements.
+
+## Snowflake warehouse validation
+
+**PASS · 17 December 2026 · X-Small warehouse**
+
+The worksheet used the SQL from [demo.sql](demo.sql) with session-specific temporary object names. An extra temporary audit table recorded the state after each MERGE. The four checks compared active cents, stored rows and exception counts against the expected values.
+
+| Batch | Active total | Stored rows | Exceptions | Result |
+|---|---:|---:|---:|---|
+| Initial load | $19.50 | 2 | 2 | PASS |
+| Cancellation and new order | $15.00 | 3 | 0 | PASS |
+| Replay | $15.00 | 3 | 0 | PASS |
+| Late update | $15.00 | 3 | 0 | PASS |
+
+Order 3 had a negative amount. Order 4 had conflicting values at the same sequence. Both appeared in the exception view.
+
+The final row-level assertion returned **PASS**. Orders 1 and 5 remained active at $12.50 and $2.50. Order 2 retained its sequence 3 deletion marker, so its delayed sequence 2 update could not restore it. This run tested correctness on synthetic data. It did not measure production throughput.
 
 ## Design decisions
 
