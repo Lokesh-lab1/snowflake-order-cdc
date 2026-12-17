@@ -32,6 +32,16 @@ Order 3 had a negative amount. Order 4 had conflicting values at the same sequen
 
 The final row-level assertion returned **PASS**. Orders 1 and 5 remained active at $12.50 and $2.50. Order 2 retained its sequence 3 deletion marker, so its delayed sequence 2 update could not restore it. This run tested correctness on synthetic data. It did not measure production throughput.
 
+### Snowflake query results
+
+**Batch validation** · Line 92 checks totals in cents, stored rows and exception counts after each merge. All four batches passed.
+
+![Four Snowflake batches passed with active totals of 1950, 1500, 1500 and 1500 cents](snowflake-batch-validation.jpg)
+
+**Final state** · The output below belongs to lines 86–91. The assertion checks the exact order IDs, versions, operations and amounts, including the retained deletion marker.
+
+![Snowflake returned PASS for the final three-row state](snowflake-final-state.jpg)
+
 ## Design decisions
 
 [Delta selection](delta.sql) deduplicates exact repeats before ranking valid events. A conflict at the newest valid sequence blocks that order for this batch. [MERGE](merge.sql) keeps the highest sequence, including a delete marker. Consumers filter on op = 'U'. Removing the marker too early would let delayed updates bring deleted rows back.
